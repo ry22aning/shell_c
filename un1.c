@@ -39,7 +39,18 @@ while (token != NULL)
 if (i == 0){
     continue;;
 }
+if (strcmp(args[0], "cd") == 0){
 
+    if (args[1] == NULL){
+        chdir(getenv("HOME"));
+    }
+
+    else if (chdir(args[1]) == -1) { //-1 means effor, if so then perror 
+        perror("cd");
+        }
+    continue;
+
+}
     pid_t pid = fork();
     if (pid < 0) {
         // Error occurred
