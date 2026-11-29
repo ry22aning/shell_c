@@ -2,13 +2,16 @@
 #include<stdbool.h>
 #include <string.h>
 #include<sys/wait.h>
+#include <unistd.h>
+#include<stdlib.h>
 
-int main(){
+int main(int argc, char *argv[]){
     char input[50];
 
-bool running = true;
+//bool running = true;
 
-while (running)
+
+while (1)
 {
 printf("ryaansec> ");
 
@@ -18,18 +21,41 @@ printf("ryaansec> ");
     if(strcmp(input, "exit") == 0){
         return 0;
     }
+
+char *args[10];
+int i = 0;
+char *token = strtok(input, " ");
+
+while (token != NULL)
+{
+    printf("%s\n", token);
+    //*token = &args[i];
+    args[i] = token;
+    i++;
+    token = strtok(NULL, " "); //continue from where you remembered
+}
+    args[i] = NULL;
+
+if (i == 0){
+    continue;;
+}
+
     pid_t pid = fork();
     if (pid < 0) {
         // Error occurred
         perror("Fork failed");
         exit(1);
+
     } 
     else if (pid == 0) {
-        // Child process block
-        printf("Hello from Child! (PID: %d)\n", getpid());
+        // Child
+        //execlp("ls", "ls", "-l", NULL);
+        execvp(args[0], args);
+        perror("execlp");
+        return 0;
     } 
     else {
-        // Parent process block
+        // Parent
         wait(NULL); // Wait for the child process to finish
         printf("Hello from Parent! (PID: %d, Child PID: %d)\n", getpid(), pid);
     }
