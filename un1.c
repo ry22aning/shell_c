@@ -4,8 +4,10 @@
 #include<sys/wait.h>
 #include <unistd.h>
 #include<stdlib.h>
+#include <signal.h>
 
 int main(int argc, char *argv[]){
+    int status;
     char input[50];
 
 //bool running = true;
@@ -15,21 +17,48 @@ while (1)
 {
 printf("ryaansec> ");
 
-    fgets(input, sizeof(input), stdin);
+if(fgets(input, sizeof(input), stdin) ==NULL){ //to solve ctrl+D problem
+    return 0;
+}
+
     input[strcspn(input, "\n")] = '\0';
 
     if(strcmp(input, "exit") == 0){
         return 0;
     }
 
-char *args[10];
+//char *args[10]; //pointer to character(pointing to a string)
 int i = 0;
+int capacity = 10;
 char *token = strtok(input, " ");
+char **args = malloc(capacity * sizeof(char *));
+if(args==NULL){
+    printf("Memory allocation failed");
+    return 1;
+}
+
+signal(SIGINT, SIG_IGN);
 
 while (token != NULL)
 {
     printf("%s\n", token);
     //*token = &args[i];
+
+    if(capacity==i){
+        capacity *= 2;
+        char **temp = realloc(args, sizeof(*args) *capacity);
+        if(temp==NULL){
+            printf("realloc failure");
+            free(args);
+            return 1;
+        }
+        else{
+            args = temp; //temp contains the address of resized memory block
+        }
+
+
+    }
+
     args[i] = token;
     i++;
     token = strtok(NULL, " "); //continue from where you remembered
@@ -61,13 +90,22 @@ if (strcmp(args[0], "cd") == 0){
     else if (pid == 0) {
         // Child
         //execlp("ls", "ls", "-l", NULL);
+        signal(SIGINT, SIG_DFL); //
         execvp(args[0], args);
-        perror("execlp");
-        return 0;
+        perror("execlp"); // Command execution failed; displays the OS error.
+        return 1; 
+        free(args);
     } 
     else {
         // Parent
-        wait(NULL); // Wait for the child process to finish
+        wait(&status); // Wait for the child process to finish
+        if(WIFEXITED(status)){
+            printf("Child exited normally\n");
+            printf("Exit code: %d\n", WEXITSTATUS(status)); //Exit code 1 means command reported failure.
+        }
+        else if(WIFSIGNALED(status)){
+            printf("Child was terminated by a signal\n");
+        }
         printf("Hello from Parent! (PID: %d, Child PID: %d)\n", getpid(), pid);
     }
 
