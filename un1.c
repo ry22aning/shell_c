@@ -28,8 +28,8 @@ if(fgets(input, sizeof(input), stdin) ==NULL){ //to solve ctrl+D problem
     }
 
 //char *args[10]; //pointer to character(pointing to a string)
-int i = 0;
-int capacity = 10;
+int i = 0; //how many arguments stored
+int capacity = 10; //how many pointers you array can currently hold
 char *token = strtok(input, " ");
 char **args = malloc(capacity * sizeof(char *));
 if(args==NULL){
@@ -66,17 +66,22 @@ while (token != NULL)
     args[i] = NULL;
 
 if (i == 0){
+    free(args);
     continue;;
 }
 if (strcmp(args[0], "cd") == 0){
 
     if (args[1] == NULL){
-        chdir(getenv("HOME"));
+        if(chdir(getenv("HOME")) == -1){
+            perror("cd");
+        }
+
     }
 
     else if (chdir(args[1]) == -1) { //-1 means effor, if so then perror 
         perror("cd");
         }
+    free(args);
     continue;
 
 }
@@ -84,7 +89,7 @@ if (strcmp(args[0], "cd") == 0){
     if (pid < 0) {
         // Error occurred
         perror("Fork failed");
-        exit(1);
+        continue;;
 
     } 
     else if (pid == 0) {
@@ -93,12 +98,14 @@ if (strcmp(args[0], "cd") == 0){
         signal(SIGINT, SIG_DFL); //
         execvp(args[0], args);
         perror("execlp"); // Command execution failed; displays the OS error.
-        return 1; 
         free(args);
+        return 1; 
     } 
     else {
         // Parent
-        wait(&status); // Wait for the child process to finish
+        //wait(&status); // Wait for the child process to finish
+        waitpid(pid, &status, 0);
+        free(args);
         if(WIFEXITED(status)){
             printf("Child exited normally\n");
             printf("Exit code: %d\n", WEXITSTATUS(status)); //Exit code 1 means command reported failure.
